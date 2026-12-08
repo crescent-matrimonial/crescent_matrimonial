@@ -1,9 +1,12 @@
-import { Chrome, Moon } from 'lucide-react';
+import { useState } from 'react';
+import { Chrome, Moon, Settings } from 'lucide-react';
 import { useAuth, ADMIN_EMAIL } from '@/lib/auth';
+import { SettingsModal } from './SettingsModal';
 
 export function LoginScreen() {
   const { state, signInWithGoogle } = useAuth();
   const isNeedsKey = state.status === 'needs_key';
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 px-4">
@@ -40,8 +43,17 @@ export function LoginScreen() {
             Continue with Google
           </button>
 
+          <button
+            onClick={() => setSettingsOpen(true)}
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-medium text-slate-500 transition hover:text-slate-300"
+          >
+            <Settings className="h-3.5 w-3.5" />
+            Database settings
+          </button>
+
         </div>
       </div>
+      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </div>
   );
 }

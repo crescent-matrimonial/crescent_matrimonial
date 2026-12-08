@@ -547,7 +547,7 @@ export function MatchmakingEngine({ initial, onClearInitial }: { initial: Engine
                       </p>
                     </div>
                     {activePair && (
-                      <HeartHandshake className="h-4 w-4 shrink-0 text-emerald-400" title="In an active pair" />
+                      <HeartHandshake className="h-4 w-4 shrink-0 text-emerald-400" aria-label="In an active pair" />
                     )}
                   </button>
                   );

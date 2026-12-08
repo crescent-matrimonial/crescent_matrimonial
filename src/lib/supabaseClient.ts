@@ -69,17 +69,3 @@ export function resetSupabaseClient(): void {
 export function hasConfiguredKey(): boolean {
   return Boolean(readSettings().supabaseAnonKey);
 }
-
-// One-time cleanup: if a previous session cached credentials pointing to the
-// wrong Supabase project, wipe them so the original project is used.
-try {
-  const raw = localStorage.getItem(SETTINGS_KEY);
-  if (raw) {
-    const parsed = JSON.parse(raw) as Partial<DashboardSettings>;
-    if (parsed.supabaseUrl && !parsed.supabaseUrl.includes('saefetnlvblsrbtvyorg')) {
-      localStorage.removeItem(SETTINGS_KEY);
-    }
-  }
-} catch {
-  /* ignore */
-}
