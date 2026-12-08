@@ -2,14 +2,14 @@
 
 ## Product intent & audience
 
-- **Crescent Matrimonial**: an admin-only matchmaking dashboard. A single admin signs in (Google account via Supabase auth) to manage candidate profiles ("people"), review suggested matches ("matches" pairs), and dismiss unsuitable pairings ("dismissed_pairs").
-- Candidate data originates in Google Sheets and is pulled into the app via a "Sync Data" action on the dashboard; sample data can be loaded for testing.
-- Auth gates the app: login screen works, then everything else is behind the dashboard.
+- **Crescent Matrimonial**: an admin-only matchmaking dashboard. A single admin signs in (Google account via Supabase auth) to manage candidate profiles ("people"), review suggested matches ("matches"), and dismiss unsuitable pairings ("dismissed_pairs").
+- Candidate data originates in the user's own Google Sheets-backed Supabase project and is pulled in via a "Sync Data" action; sample data can be loaded for testing.
+- Auth gates the app: login screen works, everything else lives behind the dashboard.
 
 ## Brand personality & voice
 
 - Internal tool for a matrimonial/matchmaking operation — practical, data-focused, admin-oriented.
-- User-facing copy should be helpful about data state (e.g., empty directory until sync) and honest about destructive consequences (dropped data was unrecoverable outside Sheets).
+- Copy should be helpful about data state (e.g., empty directory until sync) and honest about destructive consequences.
 
 ## Visual design & UX direction
 
@@ -19,19 +19,16 @@
 
 ## Decisions, constraints & rationale
 
-- **Stack**: `vite-react` framework; no additional UI/theme/icon packages (project convention).
-- **Supabase schema (recreated after a `drop_all_bolt_tables` migration wiped it)**:
-  - `people` — candidate profiles; gender constrained to values the app writes, notably `'Man'` / `'Woman'` (exact enum casing matters).
-  - `matches` — matchmaking pair suggestions.
-  - `dismissed_pairs` — dismissed match suggestions.
-  - All tables use Row-Level Security with admin-only/shared-authenticated access policies, matching the app's single-admin design; security-lint warnings are expected and intentional.
-- **Pre-drop data is gone**; the Google Sheets source is the source of truth for restoring candidates via sync.
-- **MIME `text/html` on module scripts = stale deployment**: served HTML referenced hashed assets that no longer exist. Fix is a fresh `npm run build`/redeploy, not code changes. Build output uses absolute `/assets/...` paths with hashes (correct as configured).
-- Runtime crashes right after login can stem from backend state (e.g., missing tables queried by `DataProvider.refresh()` on dashboard mount), not just frontend code — check Supabase state when post-auth screens blank out.
+- **Stack**: `vite-react`; no additional UI/theme/icon packages (project convention).
+- **Two Supabase projects exist**: the user's own project (correct URL/anon key already configured in app settings, all 3 tables populated — the canonical data source) and Bolt's built-in workspace database (was empty; tables were rebuilt there earlier during debugging). Bolt-side rebuilds do not affect the user's project.
+- **Bolt-side schema** (from earlier rebuild): `people` (gender values `'Man'`/`'Woman'`, exact casing matters), `matches`, `dismissed_pairs`; all with RLS, admin-only/authenticated policies; security-lint warnings expected.
+- **MIME `text/html` on module scripts = stale/mis-pathed deployment**: root cause identified as absolute `/assets/...` paths breaking when the app is served from a non-root address; server returns HTML error page for missing `/assets/index-*.js`. Fix applied in code: build now uses **relative paths** (`./assets/...`), verified in build output. Takeaway: prefer relative base paths for this project's deployments.
+- Deployment propagation: Bolt preview picks up rebuilds on hard refresh; the published site requires an explicit **Publish → Update** — refreshing the old deployment never fixes it.
+- Runtime crashes right after login can stem from backend state (e.g., missing tables queried by `DataProvider.refresh()` on mount), not just frontend code — check Supabase state when post-auth screens blank out. Note: user confirmed their real project has all tables with data, so on the user's project a post-login white screen points to deployment/asset issues, not missing tables.
 
 ## Open questions & assumptions
 
-- Assumed single-admin usage; multi-user roles are not supported by current RLS policies.
-- Assumed Google Sheets remains the canonical data source; no in-app backup exists for candidate/match data.
-- Exact columns of the recreated tables were matched to app expectations at rebuild time; if the Sheets schema evolves, sync mapping may need updating.
-- Whether the deployed environment redeploys automatically on build (or needs a manual redeploy) is unconfirmed — MIME issues could recur if the host serves a cached `index.html`.
+- Assumed single-admin usage; multi-user roles not supported by current RLS policies.
+- The user's own Supabase project is canonical; no in-app backup exists for candidate/match data.
+- Exact column mapping of the user's tables vs. app/sync expectations is unverified — if Sheets schema evolves, sync mapping may need updating.
+- Whether the hosting layer could still cache an old `index.html` after Publish → Update is unconfirmed; if white screens recur post-update, check for stale HTML being served.
